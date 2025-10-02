@@ -1,0 +1,48 @@
+name: xmas
+services:
+  db:
+    container_name: xmas-db
+    build: sql/
+    restart: always
+    env_file: .env
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - xmas_mreza
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  wordpress:
+    container_name: xmas-wp
+    build: sajt/
+    ports:
+      - "8080:80"
+    env_file: .env
+    volumes:
+      - wordpress_data:/var/www/html
+    networks:
+      - xmas_mreza
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  db_data:
+  wordpress_data:
+
+networks:
+  xmas_mreza:
